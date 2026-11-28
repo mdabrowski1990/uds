@@ -126,7 +126,20 @@ Based on NAD value, the communication model is distinguished:
 
 LIN Packet Types
 ````````````````
+According to ISO 17987-2, LIN bus supports 3 types of Packets.
 
+List of all values of :ref:`Network Protocol Control Information <knowledge-base-n-pci>` supported by LIN bus:
+
+- 0x0 - :ref:`Single Frame <knowledge-base-can-single-frame>`
+- 0x1 - :ref:`First Frame <knowledge-base-can-first-frame>`
+- 0x2 - :ref:`Consecutive Frame <knowledge-base-can-consecutive-frame>`
+- 0x3-0xF - values range reserved for future extension by ISO 17987
+
+The format of all LIN packets is presented in the table below.
+
+.. _knowledge-base-lin-packets-format:
+
+TODO: table
 
 .. _knowledge-base-lin-single-frame:
 
