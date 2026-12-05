@@ -39,7 +39,6 @@ LIN 2.0
 - Introduces diagnostic communication and transport protocol
 - Introduces slave node configuration services
 - Introduces byte array signals
-- Introduces sporadic and event-triggered frames
 - Introduces automatic baud-rate detection
 
 :download:`LIN 2.0 Specification <../../specs/LIN/LIN_2_0.pdf>`
@@ -116,7 +115,7 @@ NAD (Node Address)
 ``````````````````
 Network NAD (Node Address) is a 1-byte field located in the first byte of each LIN diagnostic N_PDU.
 
-The NAD value identifies the destination logical node and communication model used for diagnostic communication:
+The NAD identifies the Slave node(s) involved in the diagnostic communication and determines the addressing mode used:
 
 - ``0x00``: Reserved for the Go-To-Sleep command
 - ``0x01-0x7D``: :ref:`physical address <knowledge-base-lin-physical-address>`
@@ -164,7 +163,8 @@ where:
 - FF_DL - :ref:`First Frame Data Length <knowledge-base-lin-first-frame-data-length>`
 - SN - :ref:`Sequence Number <knowledge-base-lin-sequence-number>`
 
-The remaining bytes of each N_PDU contain the message payload.
+The remaining bytes of each N_PDU carry the message payload, with any unused bytes filled with
+data padding (filler) bytes.
 
 
 .. _knowledge-base-lin-single-frame:
