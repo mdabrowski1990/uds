@@ -251,16 +251,22 @@ In a typical diagnostic setup, the Master node acts as a client on behalf of the
 while Slave nodes act as diagnostic servers.
 
 
+.. _knowledge-base-lin-physical-address:
+
 Physical
 ''''''''
 :ref:`Physical addressing <knowledge-base-physical-addressing>` targets a single Slave node using its individual NAD.
 
+
+.. _knowledge-base-lin-functional-address:
 
 Functional
 ''''''''''
 :ref:`Functional addressing <knowledge-base-functional-addressing>` targets multiple Slave nodes using
 the functional NAD.
 
+
+.. _knowledge-base-lin-broadcast-address:
 
 Broadcast
 '''''''''
