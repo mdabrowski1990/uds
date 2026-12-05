@@ -226,7 +226,7 @@ Sequence Number (SN) is a 4-bit value used to specify the order of Consecutive F
 The rules for assigning Sequence Numbers are:
 
 - The SN value of the first :ref:`Consecutive Frame <knowledge-base-lin-consecutive-frame>` following
-a :ref:`First Frame <knowledge-base-lin-first-frame>` shall be set to 1.
+  a :ref:`First Frame <knowledge-base-lin-first-frame>` shall be set to 1.
 - SN shall be incremented by 1 for each subsequent :ref:Consecutive Frame <knowledge-base-lin-consecutive-frame>.
 - When SN reaches 15, the next :ref:Consecutive Frame <knowledge-base-lin-consecutive-frame> shall use SN = 0.
 
