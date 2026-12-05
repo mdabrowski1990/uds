@@ -281,7 +281,7 @@ It is normally not used for diagnostic communication because simultaneous respon
 cause bus collisions.
 
 If a diagnostic request using the broadcast NAD is received, each addressed Slave node processes it as
-if it had been addressed using its own NAD (:red:`physical addressing <knowledge-base-lin-physical-address>`).
+if it had been addressed using its own NAD (:ref:`physical addressing <knowledge-base-lin-physical-address>`).
 
 
 .. _knowledge-base-lin-segmentation:
