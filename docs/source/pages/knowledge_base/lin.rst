@@ -227,8 +227,8 @@ The rules for assigning Sequence Numbers are:
 
 - The SN value of the first :ref:`Consecutive Frame <knowledge-base-lin-consecutive-frame>` following
   a :ref:`First Frame <knowledge-base-lin-first-frame>` shall be set to 1.
-- SN shall be incremented by 1 for each subsequent :ref:Consecutive Frame <knowledge-base-lin-consecutive-frame>.
-- When SN reaches 15, the next :ref:Consecutive Frame <knowledge-base-lin-consecutive-frame> shall use SN = 0.
+- SN shall be incremented by 1 for each subsequent :ref:`Consecutive Frame <knowledge-base-lin-consecutive-frame>`.
+- When SN reaches 15, the next :ref:`Consecutive Frame <knowledge-base-lin-consecutive-frame>` shall use SN = 0.
 
 The First Frame does not contain a Sequence Number.
 
@@ -255,24 +255,33 @@ while Slave nodes act as diagnostic servers.
 
 Physical
 ''''''''
-:ref:`Physical addressing <knowledge-base-physical-addressing>` targets a single Slave node using its individual NAD.
+:ref:`Physical addressing <knowledge-base-physical-addressing>` targets a single Slave node using
+its individual :ref:`NAD <knowledge-base-lin-nad>`.
 
 
 .. _knowledge-base-lin-functional-address:
 
 Functional
 ''''''''''
-:ref:`Functional addressing <knowledge-base-functional-addressing>` targets multiple Slave nodes using
-the functional NAD.
+:ref:`Functional addressing <knowledge-base-functional-addressing>` targets multiple Slave nodes using the
+functional :ref:`NAD <knowledge-base-lin-nad>` (0x7E).
+
+:ref:`Message segmentation <knowledge-base-lin-segmented-message-transmission>` is not supported with
+Functional Addressing. Functional diagnostic requests shall be transmitted using
+:ref:`Single Frames <knowledge-base-lin-single-frame>` only.
 
 
 .. _knowledge-base-lin-broadcast-address:
 
 Broadcast
 '''''''''
-Broadcast addressing targets all applicable Slave nodes using the broadcast NAD.
+Broadcast addressing uses the broadcast :ref:`NAD <knowledge-base-lin-nad>` (0x7F) to address multiple Slave nodes.
 
-Unlike functional addressing, broadcast requests do not require or expect responses from Slave nodes.
+It is normally not used for diagnostic communication because simultaneous responses from multiple Slave nodes may
+cause bus collisions.
+
+If a diagnostic request using the broadcast NAD is received, each addressed Slave node processes it as
+if it had been addressed using its own NAD (:red:`physical addressing <knowledge-base-lin-physical-address>`).
 
 
 .. _knowledge-base-lin-segmentation:

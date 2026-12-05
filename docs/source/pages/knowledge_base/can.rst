@@ -46,7 +46,7 @@ To be released in the near future.
 - supports up to 2048-bytes payload
 - backward compatible with Classic CAN and CAN FD
 
-:download:`Bosch CAN XL Specification <../../specs/CAN/CAN_XL_Bosch.pdf>`
+:download:`Bosch CAN XL Presentation <../../specs/CAN/CAN_XL_Presentation_Bosch.pdf>`
 
 
 .. _knowledge-base-can-frame:
@@ -115,7 +115,8 @@ A CAN data frame consists of several fields, but for DoCAN communication the mos
 
 CAN Packet
 ----------
-CAN Packets (N_PDUs) are :ref:`CAN Frames <knowledge-base-can-frame>` exchanged during DoCAN communication.
+CAN Network Protocol Data Units (N_PDUs) are carried by :ref:`CAN frames <knowledge-base-can-frame>`
+exchanged during DoCAN communication.
 
 
 .. _knowledge-base-can-data-field:
