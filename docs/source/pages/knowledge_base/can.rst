@@ -3,7 +3,7 @@
 Diagnostics over CAN
 ====================
 Diagnostics over CAN (DoCAN) also known as CAN Transport Protocol (CAN-TP, ISO 15765-2),
-is the transport layer protocol used by UDS and several other diagnostic protocols (e.g., SAE J1979,
+is the transport layer communication protocol used by UDS and several other diagnostic protocols (e.g., SAE J1979,
 `KWP2000 <https://en.wikipedia.org/wiki/Keyword_Protocol_2000>`_)
 for :ref:`message segmentation <knowledge-base-segmentation>` on CAN networks.
 In other words, DoCAN provides the adaptation that allows UDS to operate on CAN.
@@ -16,12 +16,16 @@ CAN Bus Versions
 ----------------
 `CAN Bus <https://en.wikipedia.org/wiki/CAN_bus>`_ was released in multiple version over the years.
 
+:download:`Comparison of Classic CAN, CAN-FD and CAN-XL <../../specs/CAN/Comparison_Bosch.pdf>`
+
 
 Classic CAN
 ```````````
 Classic CAN, also called CAN 2.0.
 
 - supports DLC values 0-8
+
+:download:`Bosch CAN 2.0 Specification <../../specs/CAN/CAN_2_0_Bosch.pdf>`
 
 
 CAN FD
@@ -32,6 +36,8 @@ CAN version with Flexible Data-Rate.
 - faster transmission of data field
 - backward compatible with Classic CAN
 
+:download:`Bosch CAN FD Specification <../../specs/CAN/CAN_FD_Bosch.pdf>`
+
 
 CAN XL
 ``````
@@ -39,6 +45,8 @@ To be released in the near future.
 
 - supports up to 2048-bytes payload
 - backward compatible with Classic CAN and CAN FD
+
+:download:`Bosch CAN XL Presentation <../../specs/CAN/CAN_XL_Presentation_Bosch.pdf>`
 
 
 .. _knowledge-base-can-frame:
@@ -102,16 +110,13 @@ A CAN data frame consists of several fields, but for DoCAN communication the mos
   | 0xF |            64            |             NO             |         YES         |
   +-----+--------------------------+----------------------------+---------------------+
 
-.. note:: To learn more about CAN bus and CAN frame structure, we encourage you to read
-  `CAN bus specification <http://esd.cs.ucr.edu/webres/can20.pdf>`_ and visit
-  `e-learning portal of Vector Informatik GmbH <https://elearning.vector.com/>`_.
-
 
 .. _knowledge-base-can-packet:
 
 CAN Packet
 ----------
-CAN Packets are :ref:`CAN Frames <knowledge-base-can-frame>` exchanged during DoCAN communication.
+CAN Network Protocol Data Units (N_PDUs) are carried by :ref:`CAN frames <knowledge-base-can-frame>`
+exchanged during DoCAN communication.
 
 
 .. _knowledge-base-can-data-field:

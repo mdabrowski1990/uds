@@ -13,7 +13,7 @@ __all__ = [
 
 from collections.abc import Collection, Mapping, Sequence
 from copy import deepcopy
-from typing import Any
+from typing import Any, TypeAlias
 from warnings import warn
 
 from uds.message import NEGATIVE_RESPONSE_MESSAGE_LENGTH, NRC, RESPONSE_REQUEST_SID_DIFF, RequestSID, ResponseSID
@@ -28,17 +28,17 @@ from .data_record import (
     SingleOccurrence,
 )
 
-SingleDataRecordValueAlias = int | ChildrenValuesAlias | None
+SingleDataRecordValueAlias: TypeAlias = int | ChildrenValuesAlias | None
 """Alias for a single occurrence Data Record. Either:
  - int type - a single raw value
  - mapping type - children values
  - None - no occurrence"""
-MultipleDataRecordValueAlias = Sequence[int | ChildrenValuesAlias]
+MultipleDataRecordValueAlias: TypeAlias = Sequence[int | ChildrenValuesAlias]
 """Alias for a multiple occurrences Data Record. It is a sequence where each element represents a single occurrence.
 Each element is either raw value (int type) or children values (mapping type)."""
-DataRecordValueAlias = SingleDataRecordValueAlias | MultipleDataRecordValueAlias
+DataRecordValueAlias: TypeAlias = SingleDataRecordValueAlias | MultipleDataRecordValueAlias
 """Alias for a Data Record value that can be used in the Data Records Mapping."""
-DataRecordsValuesAlias = Mapping[str, DataRecordValueAlias]
+DataRecordsValuesAlias: TypeAlias = Mapping[str, DataRecordValueAlias]
 """Alias for Data Records values mapping.
 Mapping keys are Data Records names.
 Mapping values are corresponding Data Records values.
