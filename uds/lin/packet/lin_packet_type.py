@@ -6,10 +6,6 @@ from aenum import unique
 
 from uds.packet.abstract_packet_type import AbstractPacketType
 
-from .consecutive_frame import CONSECUTIVE_FRAME_N_PCI
-from .first_frame import FIRST_FRAME_N_PCI
-from .single_frame import SINGLE_FRAME_N_PCI
-
 
 @unique
 class LinPacketType(AbstractPacketType):
@@ -20,11 +16,11 @@ class LinPacketType(AbstractPacketType):
     :ref:`Network Protocol Control Information (N_PCI) <knowledge-base-n-pci>` values that are specific for LIN bus.
     """
 
-    SINGLE_FRAME: "LinPacketType" = SINGLE_FRAME_N_PCI  # type: ignore
+    SINGLE_FRAME: "LinPacketType" = 0  # type: ignore
     """LIN packet type (N_PCI) value of :ref:`Single Frame (SF) <knowledge-base-lin-single-frame>`."""
-    FIRST_FRAME: "LinPacketType" = FIRST_FRAME_N_PCI  # type: ignore
+    FIRST_FRAME: "LinPacketType" = 1  # type: ignore
     """LIN packet type (N_PCI) value of First Frame (FF) <knowledge-base-lin-first-frame>`."""
-    CONSECUTIVE_FRAME: "LinPacketType" = CONSECUTIVE_FRAME_N_PCI  # type: ignore
+    CONSECUTIVE_FRAME: "LinPacketType" = 2  # type: ignore
     """LIN packet type (N_PCI) value of :ref:`Consecutive Frame (CF) <knowledge-base-lin-consecutive-frame>`."""
 
     @classmethod

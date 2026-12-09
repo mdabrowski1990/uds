@@ -7,8 +7,20 @@ from collections.abc import Sequence
 
 from uds.addressing import AddressingType
 from uds.packet.abstract_packet import AbstractPacketContainer
+from uds.utilities import ByteEnum, ValidatedEnum
 
 from .lin_packet_type import LinPacketType
+
+MIN_SF_DL: int = 1
+MAX_SF_DL: int = 6
+
+MIN_FF_DL: int = 7
+MAX_FF_DL: int = 0xFFF
+
+
+class DiagnosticLinPid(ValidatedEnum, ByteEnum):
+    MASTER_REQUEST: "DiagnosticLinPid" = 0x3C
+    SLAVE_RESPONSE: "DiagnosticLinPid" = 0x3D
 
 
 class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
@@ -16,7 +28,7 @@ class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
 
     @property
     @abstractmethod
-    def pid(self) -> int:  # TODO: enum
+    def pid(self) -> DiagnosticLinPid:
         """Value of LIN Protected Identifier."""
 
     @property
@@ -36,22 +48,18 @@ class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
     @property
     def data_length(self) -> int | None:
         if self.packet_type == LinPacketType.SINGLE_FRAME:
-            return extract_sf_dl(raw_frame_data=self.raw_frame_data)
+            return self.raw_frame_data[1] & 0xF
         if self.packet_type == LinPacketType.FIRST_FRAME:
-            return extract_ff_dl(raw_frame_data=self.raw_frame_data)
+            return ((self.raw_frame_data[1] & 0xF) << 8) + self.raw_frame_data[2]
         if self.packet_type in {LinPacketType.CONSECUTIVE_FRAME}:
             return None
-        raise NotImplementedError("There is missing implementation for the currently set CAN Packet Type: "
-                                  f"{self.packet_type}.")
+        raise NotImplementedError(f"Unknown LIN Packet Type: {self.packet_type}.")
 
     @property
     def sequence_number(self) -> int | None:
         if self.packet_type == LinPacketType.CONSECUTIVE_FRAME:
-            return extract_sequence_number(raw_frame_data=self.raw_frame_data)
-        if self.packet_type in {LinPacketType.SINGLE_FRAME,
-                                LinPacketType.FIRST_FRAME}:
-            return None
-        raise NotImplementedError("No handling for given CAN Packet Packet Type.")
+            return self.raw_frame_data[1] & 0xF
+        return None
 
     @property
     def addressing_type(self) -> AddressingType:
@@ -61,12 +69,12 @@ class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
     @property
     def payload(self) -> bytes | None:
         if self.packet_type == LinPacketType.SINGLE_FRAME:
-            return bytes(extract_single_frame_payload(raw_frame_data=self.raw_frame_data))
+            return bytes(self.raw_frame_data[2:])
         if self.packet_type == LinPacketType.FIRST_FRAME:
-            return bytes(extract_first_frame_payload(raw_frame_data=self.raw_frame_data))
+            return bytes(self.raw_frame_data[3:])
         if self.packet_type == LinPacketType.CONSECUTIVE_FRAME:
-            return bytes(extract_consecutive_frame_payload(raw_frame_data=self.raw_frame_data))
-        raise NotImplementedError("No handling for given CAN Packet Packet Type.")
+            return bytes(self.raw_frame_data[2:])
+        raise NotImplementedError(f"Unknown LIN Packet Type: {self.packet_type}.")
 
 
 LinPacketsContainersSequenceAlias = Sequence[AbstractPacketContainer]
