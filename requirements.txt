@@ -1,2 +1,2 @@
-aenum==3.1.17
+aenum==3.1.18
 python-can==4.6.1
