@@ -16,7 +16,7 @@ from .lin_packet_type import LinPacketType
 LinFrameAlias = object
 """Alias of supported LIN frames objects.
 
-.. note:: No LIN bus manager is supported yet. It is assumed that a frame object has `lin_id` and `data` attributes."""
+.. note:: No LIN bus manager is supported yet, therefore LIN packet records cannot be created."""
 
 
 class LinPacketRecord(AbstractLinPacketContainer, AbstractPacketRecord):
@@ -67,12 +67,12 @@ class LinPacketRecord(AbstractLinPacketContainer, AbstractPacketRecord):
     @property
     def lin_id(self) -> DiagnosticLinId:
         """LIN Identifier (without parity bits) of a LIN frame that carried this LIN packet."""
-        return DiagnosticLinId(self.frame.lin_id)
+        raise NotImplementedError
 
     @property
     def raw_frame_data(self) -> bytes:
         """Raw data bytes of a LIN frame that carried this LIN packet."""
-        return bytes(self.frame.data)
+        raise NotImplementedError
 
     @property
     def addressing_type(self) -> AddressingType:

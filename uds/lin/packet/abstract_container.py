@@ -12,7 +12,7 @@ from uds.utilities import InconsistencyError, validate_raw_byte
 
 from ..frame import DiagnosticLinId
 from .lin_packet_type import LinPacketType
-from .nad import FUNCTIONAL_NAD, GO_TO_SLEEP_NAD
+from .nad import FUNCTIONAL_NAD, GO_TO_SLEEP_NAD, MAX_PHYSICAL_NAD, MIN_PHYSICAL_NAD
 
 MIN_SF_DL: int = 1
 """Minimum value of :ref:`Single Frame Data Length (SF_DL) <knowledge-base-lin-single-frame-data-length>`."""
@@ -137,7 +137,7 @@ class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
         :param addressing_type: Addressing type used with this NAD.
 
         :raise ValueError: Provided NAD value is reserved for the Go-To-Sleep command.
-        :raise InconsistencyError: Functional NAD was provided with other addressing type than functional.
+        :raise InconsistencyError: Provided NAD value must not be used with provided addressing type.
         """
         validate_raw_byte(nad)
         AddressingType.validate_member(addressing_type)
@@ -146,6 +146,9 @@ class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
                              f"Actual value: {nad}.")
         if nad == FUNCTIONAL_NAD and addressing_type != AddressingType.FUNCTIONAL:
             raise InconsistencyError("Functional NAD must be used with functional addressing. "
+                                     f"Actual values: nad={nad}, addressing_type={addressing_type}.")
+        if MIN_PHYSICAL_NAD <= nad <= MAX_PHYSICAL_NAD and addressing_type != AddressingType.PHYSICAL:
+            raise InconsistencyError("NAD of an individual Slave node must be used with physical addressing. "
                                      f"Actual values: nad={nad}, addressing_type={addressing_type}.")
 
 

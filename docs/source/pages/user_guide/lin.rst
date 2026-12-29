@@ -93,10 +93,13 @@ Special values of :ref:`Node Address (NAD) <knowledge-base-lin-nad>` are defined
 The following rules are checked whenever a LIN packet or a LIN packet record is created:
 
 - :data:`~uds.lin.packet.nad.GO_TO_SLEEP_NAD` (0x00) - never accepted, as it is reserved for the Go-To-Sleep command
+- from :data:`~uds.lin.packet.nad.MIN_PHYSICAL_NAD` (0x01) to :data:`~uds.lin.packet.nad.MAX_PHYSICAL_NAD` (0x7D) -
+  accepted only with :ref:`physical addressing <knowledge-base-lin-physical-address>`
 - :data:`~uds.lin.packet.nad.FUNCTIONAL_NAD` (0x7E) - accepted only with
   :ref:`functional addressing <knowledge-base-lin-functional-address>`
 - :data:`~uds.lin.packet.nad.BROADCAST_NAD` (0x7F) - accepted with any addressing type, see
   :ref:`broadcast addressing <knowledge-base-lin-broadcast-address>`
+- 0x80-0xFF - accepted with any addressing type, as these values are reserved for free usage
 
 .. warning:: Creating a :class:`~uds.lin.packet.lin_packet.LinPacket` object with the broadcast NAD causes
   :class:`~uds.utilities.custom_warnings.ValueWarning` to be reported, because simultaneous responses from multiple
@@ -219,31 +222,9 @@ Methods:
 - :meth:`~uds.lin.packet.lin_packet_record.LinPacketRecord.__init__`
 - :meth:`~uds.lin.packet.lin_packet_record.LinPacketRecord.__str__`
 
-**Example code:**
-
-  .. code-block::  python
-
-    from datetime import datetime
-    from time import perf_counter
-    from types import SimpleNamespace
-
-    import uds
-
-    # any object with `lin_id` and `data` attributes might be used as a frame
-    frame = SimpleNamespace(lin_id=0x3D, data=b"\x12\x02\x7E\x00\xFF\xFF\xFF\xFF")
-
-    # create example LIN Packet Record object
-    record = uds.lin.LinPacketRecord(frame=frame,
-                                     addressing_type=uds.addressing.AddressingType.PHYSICAL,
-                                     direction=uds.addressing.TransmissionDirection.RECEIVED,
-                                     transmission_time=datetime.now(),
-                                     transmission_timestamp=perf_counter(),
-                                     transmission_native_timestamp=None)
-    # show content of created packet record
-    print(record)
-
-.. note:: No LIN bus manager is supported yet, therefore the type of a frame is not checked.
-  It is only assumed that a frame object has `lin_id` and `data` attributes.
+.. warning:: No LIN bus manager is supported yet, therefore the way of extracting data from a LIN frame object is unknown.
+  Currently, any attempt to create :class:`~uds.lin.packet.lin_packet_record.LinPacketRecord` object
+  raises :exc:`NotImplementedError`.
 
 .. note:: Once transport over LIN is supported, a **user would not create objects of**
   :class:`~uds.lin.packet.lin_packet_record.LinPacketRecord` **class** in typical situations,

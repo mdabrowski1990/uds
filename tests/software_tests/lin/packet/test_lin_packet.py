@@ -433,6 +433,7 @@ class TestLinPacketIntegration:
             ({"nad": GO_TO_SLEEP_NAD}, ValueError),
             ({"nad": 0x100}, ValueError),
             ({"nad": FUNCTIONAL_NAD}, InconsistencyError),
+            ({"nad": 0x01, "addressing_type": AddressingType.FUNCTIONAL}, InconsistencyError),
             ({"lin_id": 0x7D}, ValueError),
             ({"addressing_type": "unknown"}, ValueError),
             ({"packet_type": 3}, ValueError),

@@ -1,5 +1,4 @@
-from time import perf_counter, time
-from types import SimpleNamespace
+from time import perf_counter
 from unittest.mock import Mock, patch
 
 import pytest
@@ -13,7 +12,6 @@ from uds.lin.packet.lin_packet_record import (
     AbstractLinPacketContainer,
     AbstractPacketRecord,
     AddressingType,
-    DiagnosticLinId,
     InconsistencyError,
     LinPacketRecord,
     LinPacketType,
@@ -21,7 +19,6 @@ from uds.lin.packet.lin_packet_record import (
     TransmissionDirection,
     datetime,
 )
-from uds.lin.packet.nad import BROADCAST_NAD, FUNCTIONAL_NAD, GO_TO_SLEEP_NAD
 
 SCRIPT_LOCATION = "uds.lin.packet.lin_packet_record"
 
@@ -127,17 +124,15 @@ class TestLinPacketRecord:
 
     # lin_id
 
-    def test_lin_id__get(self):
-        self.mock_lin_packet_record.frame = Mock()
-        assert LinPacketRecord.lin_id.fget(self.mock_lin_packet_record) == self.mock_diagnostic_lin_id.return_value
-        self.mock_diagnostic_lin_id.assert_called_once_with(self.mock_lin_packet_record.frame.lin_id)
+    def test_lin_id__not_implemented(self):
+        with pytest.raises(NotImplementedError):
+            LinPacketRecord.lin_id.fget(self.mock_lin_packet_record)
 
     # raw_frame_data
 
-    @pytest.mark.parametrize("raw_frame_data", [b"raw data", range(8), [0xFF] * 8])
-    def test_raw_frame_data__get(self, raw_frame_data):
-        self.mock_lin_packet_record.frame = Mock(data=raw_frame_data)
-        assert LinPacketRecord.raw_frame_data.fget(self.mock_lin_packet_record) == bytes(raw_frame_data)
+    def test_raw_frame_data__not_implemented(self):
+        with pytest.raises(NotImplementedError):
+            LinPacketRecord.raw_frame_data.fget(self.mock_lin_packet_record)
 
     # addressing_type
 
@@ -232,126 +227,14 @@ class TestLinPacketRecord:
 class TestLinPacketRecordIntegration:
     """Integration tests for `LinPacketRecord` class."""
 
-    @pytest.mark.parametrize(
-        "kwargs, expected_attribute_values",
-        [
-            # SF
-            (
-                {
-                    "frame": SimpleNamespace(lin_id=0x3C, data=[0x7E, 0x02, 0x3E, 0x80, 0xFF, 0xFF, 0xFF, 0xFF]),
-                    "direction": TransmissionDirection.TRANSMITTED,
-                    "addressing_type": AddressingType.FUNCTIONAL,
-                    "transmission_time": datetime.now(),
-                    "transmission_timestamp": perf_counter(),
-                    "transmission_native_timestamp": 123.456,
-                },
-                {
-                    "raw_frame_data": b"\x7e\x02\x3e\x80\xff\xff\xff\xff",
-                    "addressing_type": AddressingType.FUNCTIONAL,
-                    "packet_type": LinPacketType.SINGLE_FRAME,
-                    "lin_id": DiagnosticLinId.MASTER_REQUEST,
-                    "lin_pid": 0x3C,
-                    "nad": FUNCTIONAL_NAD,
-                    "payload": b"\x3e\x80",
-                    "data_length": 2,
-                    "sequence_number": None,
-                    "direction": TransmissionDirection.TRANSMITTED,
-                },
-            ),
-            # FF
-            (
-                {
-                    "frame": SimpleNamespace(lin_id=0x3D, data=b"\x01\x10\x07\x62\x12\x34\x56\x78"),
-                    "direction": TransmissionDirection.RECEIVED,
-                    "addressing_type": AddressingType.PHYSICAL,
-                    "transmission_time": datetime.now(),
-                    "transmission_timestamp": perf_counter(),
-                    "transmission_native_timestamp": time(),
-                },
-                {
-                    "raw_frame_data": b"\x01\x10\x07\x62\x12\x34\x56\x78",
-                    "addressing_type": AddressingType.PHYSICAL,
-                    "packet_type": LinPacketType.FIRST_FRAME,
-                    "lin_id": DiagnosticLinId.SLAVE_RESPONSE,
-                    "lin_pid": 0x7D,
-                    "nad": 0x01,
-                    "payload": b"\x62\x12\x34\x56\x78",
-                    "data_length": 7,
-                    "sequence_number": None,
-                    "direction": TransmissionDirection.RECEIVED,
-                },
-            ),
-            # CF
-            (
-                {
-                    "frame": SimpleNamespace(lin_id=0x3D, data=b"\x01\x21\x9a\xbc\xff\xff\xff\xff"),
-                    "direction": TransmissionDirection.RECEIVED,
-                    "addressing_type": AddressingType.PHYSICAL,
-                    "transmission_time": datetime.now(),
-                    "transmission_timestamp": perf_counter(),
-                    "transmission_native_timestamp": None,
-                },
-                {
-                    "raw_frame_data": b"\x01\x21\x9a\xbc\xff\xff\xff\xff",
-                    "addressing_type": AddressingType.PHYSICAL,
-                    "packet_type": LinPacketType.CONSECUTIVE_FRAME,
-                    "lin_id": DiagnosticLinId.SLAVE_RESPONSE,
-                    "lin_pid": 0x7D,
-                    "nad": 0x01,
-                    "payload": b"\x9a\xbc\xff\xff\xff\xff",
-                    "data_length": None,
-                    "sequence_number": 1,
-                    "direction": TransmissionDirection.RECEIVED,
-                },
-            ),
-        ],
-    )
-    def test_init(self, kwargs, expected_attribute_values):
-        packet_record = LinPacketRecord(**kwargs)
-        for attr_name, attr_value in expected_attribute_values.items():
-            assert getattr(packet_record, attr_name) == attr_value
-        assert packet_record.frame == kwargs["frame"]
-        assert packet_record.transmission_time == kwargs["transmission_time"]
-        assert packet_record.transmission_timestamp == kwargs["transmission_timestamp"]
-        assert packet_record.transmission_native_timestamp == kwargs["transmission_native_timestamp"]
-
-    @pytest.mark.parametrize(
-        "lin_id, data, addressing_type, error",
-        [
-            # incorrect frame
-            (0x7D, b"\x01\x02\x3e\x00\xff\xff\xff\xff", AddressingType.PHYSICAL, ValueError),
-            (0x3C, b"\x01\x02\x3e\x00", AddressingType.PHYSICAL, ValueError),
-            # incorrect addressing
-            (0x3C, bytes([GO_TO_SLEEP_NAD]) + b"\xff" * 7, AddressingType.PHYSICAL, ValueError),
-            (0x3C, bytes([FUNCTIONAL_NAD]) + b"\x01" * 7, AddressingType.PHYSICAL, InconsistencyError),
-            (0x3C, b"\x01\x02\x3e\x00\xff\xff\xff\xff", "unknown", ValueError),
-            # incorrect N_PCI, SF_DL, FF_DL
-            (0x3C, b"\x01\x32\x3e\x00\xff\xff\xff\xff", AddressingType.PHYSICAL, ValueError),
-            (0x3C, b"\x01\x00\x3e\x00\xff\xff\xff\xff", AddressingType.PHYSICAL, InconsistencyError),
-            (0x3C, b"\x01\x07\x3e\x00\xff\xff\xff\xff", AddressingType.PHYSICAL, InconsistencyError),
-            (0x3C, b"\x01\x10\x06\x00\xff\xff\xff\xff", AddressingType.PHYSICAL, InconsistencyError),
-        ],
-    )
-    def test_init__error(self, lin_id, data, addressing_type, error):
-        with pytest.raises(error):
+    @pytest.mark.parametrize("frame", [None, object(), b"\x01\x02\x3e\x00\xff\xff\xff\xff"])
+    def test_init__not_implemented(self, frame):
+        with pytest.raises(NotImplementedError):
             LinPacketRecord(
-                frame=SimpleNamespace(lin_id=lin_id, data=data),
+                frame=frame,
                 direction=TransmissionDirection.RECEIVED,
-                addressing_type=addressing_type,
+                addressing_type=AddressingType.PHYSICAL,
                 transmission_time=datetime.now(),
                 transmission_timestamp=perf_counter(),
                 transmission_native_timestamp=None,
             )
-
-    @pytest.mark.parametrize("addressing_type", list(AddressingType))
-    def test_init__broadcast(self, addressing_type):
-        packet_record = LinPacketRecord(
-            frame=SimpleNamespace(lin_id=0x3C, data=bytes([BROADCAST_NAD]) + b"\x02\x3e\x00\xff\xff\xff\xff"),
-            direction=TransmissionDirection.TRANSMITTED,
-            addressing_type=addressing_type,
-            transmission_time=datetime.now(),
-            transmission_timestamp=perf_counter(),
-            transmission_native_timestamp=None,
-        )
-        assert packet_record.nad == BROADCAST_NAD
-        assert packet_record.addressing_type == addressing_type

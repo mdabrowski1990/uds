@@ -108,7 +108,7 @@ class LinPacket(AbstractLinPacketContainer, AbstractPacket):
                 It is physical addressing in principle, but the packet is sent to all Slave nodes at once.
 
         :raise ValueError: Provided NAD value is reserved for the Go-To-Sleep command.
-        :raise InconsistencyError: Functional NAD was provided with other addressing type than functional.
+        :raise InconsistencyError: Provided NAD value must not be used with provided addressing type.
         """
         self.validate_nad(nad=nad, addressing_type=addressing_type)
         validated_addressing_type = AddressingType.validate_member(addressing_type)

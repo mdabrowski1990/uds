@@ -5,6 +5,8 @@ import pytest
 from uds.lin.packet.abstract_container import (
     FUNCTIONAL_NAD,
     GO_TO_SLEEP_NAD,
+    MAX_PHYSICAL_NAD,
+    MIN_PHYSICAL_NAD,
     AbstractLinPacketContainer,
     AddressingType,
     DiagnosticLinId,
@@ -172,21 +174,33 @@ class TestAbstractLinPacketContainer:
         self.mock_validate_raw_byte.assert_called_once_with(GO_TO_SLEEP_NAD)
         self.mock_validate_addressing_type.assert_called_once_with(addressing_type)
 
-    def test_validate_nad__inconsistency_error(self):
+    @pytest.mark.parametrize(
+        "nad, addressing_type",
+        [
+            (FUNCTIONAL_NAD, AddressingType.PHYSICAL),
+            (MIN_PHYSICAL_NAD, AddressingType.FUNCTIONAL),
+            (0x3C, AddressingType.FUNCTIONAL),
+            (MAX_PHYSICAL_NAD, AddressingType.FUNCTIONAL),
+        ],
+    )
+    def test_validate_nad__inconsistency_error(self, nad, addressing_type):
         with pytest.raises(InconsistencyError):
-            AbstractLinPacketContainer.validate_nad(nad=FUNCTIONAL_NAD, addressing_type=AddressingType.PHYSICAL)
-        self.mock_validate_raw_byte.assert_called_once_with(FUNCTIONAL_NAD)
-        self.mock_validate_addressing_type.assert_called_once_with(AddressingType.PHYSICAL)
+            AbstractLinPacketContainer.validate_nad(nad=nad, addressing_type=addressing_type)
+        self.mock_validate_raw_byte.assert_called_once_with(nad)
+        self.mock_validate_addressing_type.assert_called_once_with(addressing_type)
 
     @pytest.mark.parametrize(
         "nad, addressing_type",
         [
-            (0x01, AddressingType.PHYSICAL),
-            (0x7D, AddressingType.PHYSICAL),
+            (MIN_PHYSICAL_NAD, AddressingType.PHYSICAL),
+            (MAX_PHYSICAL_NAD, AddressingType.PHYSICAL),
             (FUNCTIONAL_NAD, AddressingType.FUNCTIONAL),
             (BROADCAST_NAD, AddressingType.PHYSICAL),
             (BROADCAST_NAD, AddressingType.FUNCTIONAL),
+            (0x80, AddressingType.PHYSICAL),
+            (0x80, AddressingType.FUNCTIONAL),
             (0xFF, AddressingType.PHYSICAL),
+            (0xFF, AddressingType.FUNCTIONAL),
         ],
     )
     def test_validate_nad__valid(self, nad, addressing_type):
