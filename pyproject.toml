@@ -71,8 +71,8 @@ test = [
     "pytest-asyncio",
 ]
 static-code-analysis = [
-    "prospector == 1.20.1",
-    "mypy == 2.4.1",
+    "prospector == 1.21.0",
+    "mypy == 2.5.0",
     "vulture == 2.16",
     "bandit == 1.9.4",
     "pyroma == 5.0.1",
@@ -84,7 +84,7 @@ sorting-imports = [
     "isort == 9.0.2"
 ]
 formatting = [
-    "ruff == 0.17.6"
+    "ruff == 0.17.8"
 ]
 docs = [
     "sphinx",
