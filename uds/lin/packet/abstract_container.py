@@ -32,7 +32,7 @@ class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
     def lin_id(self) -> DiagnosticLinId:
         """LIN Identifier (without parity bits) of a LIN frame that carries this LIN packet."""
 
-    @property
+    @property  # noqa: vulture
     def lin_pid(self) -> int:
         """
         LIN Protected Identifier (PID) of a LIN frame that carries this LIN packet.
