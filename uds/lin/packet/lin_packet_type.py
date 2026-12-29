@@ -19,14 +19,14 @@ class LinPacketType(AbstractPacketType):
     SINGLE_FRAME: "LinPacketType" = 0  # type: ignore
     """LIN packet type (N_PCI) value of :ref:`Single Frame (SF) <knowledge-base-lin-single-frame>`."""
     FIRST_FRAME: "LinPacketType" = 1  # type: ignore
-    """LIN packet type (N_PCI) value of First Frame (FF) <knowledge-base-lin-first-frame>`."""
+    """LIN packet type (N_PCI) value of :ref:`First Frame (FF) <knowledge-base-lin-first-frame>`."""
     CONSECUTIVE_FRAME: "LinPacketType" = 2  # type: ignore
     """LIN packet type (N_PCI) value of :ref:`Consecutive Frame (CF) <knowledge-base-lin-consecutive-frame>`."""
 
     @classmethod
     def is_initial_packet_type(cls, value: "LinPacketType") -> bool:
         """
-        Check whether given argument is a CAN packet type that initiates a diagnostic message.
+        Check whether given argument is a LIN packet type that initiates a diagnostic message.
 
         :param value: Value to check.
 
