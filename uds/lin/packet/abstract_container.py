@@ -8,9 +8,11 @@ from collections.abc import Sequence
 
 from uds.addressing import AddressingType
 from uds.packet.abstract_packet import AbstractPacketContainer
+from uds.utilities import InconsistencyError, validate_raw_byte
 
 from ..frame import DiagnosticLinId
 from .lin_packet_type import LinPacketType
+from .nad import FUNCTIONAL_NAD, GO_TO_SLEEP_NAD
 
 MIN_SF_DL: int = 1
 """Minimum value of :ref:`Single Frame Data Length (SF_DL) <knowledge-base-lin-single-frame-data-length>`."""
@@ -125,6 +127,26 @@ class AbstractLinPacketContainer(AbstractPacketContainer, ABC):
         if self.packet_type == LinPacketType.CONSECUTIVE_FRAME:
             return bytes(self.raw_frame_data[2:])
         raise NotImplementedError(f"No handling for given LIN Packet Type: {self.packet_type}.")
+
+    @staticmethod
+    def validate_nad(nad: int, addressing_type: AddressingType) -> None:
+        """
+        Validate whether NAD value might be used by a LIN packet with given addressing type.
+
+        :param nad: Node Address value to validate.
+        :param addressing_type: Addressing type used with this NAD.
+
+        :raise ValueError: Provided NAD value is reserved for the Go-To-Sleep command.
+        :raise InconsistencyError: Functional NAD was provided with other addressing type than functional.
+        """
+        validate_raw_byte(nad)
+        AddressingType.validate_member(addressing_type)
+        if nad == GO_TO_SLEEP_NAD:
+            raise ValueError("Provided NAD value is reserved for the Go-To-Sleep command. "
+                             f"Actual value: {nad}.")
+        if nad == FUNCTIONAL_NAD and addressing_type != AddressingType.FUNCTIONAL:
+            raise InconsistencyError("Functional NAD must be used with functional addressing. "
+                                     f"Actual values: nad={nad}, addressing_type={addressing_type}.")
 
 
 LinPacketsContainersSequenceAlias = Sequence[AbstractLinPacketContainer]

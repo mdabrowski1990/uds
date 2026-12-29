@@ -9,5 +9,6 @@ from .abstract_container import (
     LinPacketsContainersSequenceAlias,
 )
 from .lin_packet import LinPacket
+from .lin_packet_record import LinPacketRecord
 from .lin_packet_type import LinPacketType
 from .nad import BROADCAST_NAD, FUNCTIONAL_NAD, GO_TO_SLEEP_NAD

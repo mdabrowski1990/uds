@@ -8,7 +8,6 @@ from warnings import warn
 from uds.addressing import AddressingType
 from uds.packet import AbstractPacket
 from uds.utilities import (
-    InconsistencyError,
     RawBytesAlias,
     ValueWarning,
     bytes_to_hex,
@@ -20,7 +19,7 @@ from uds.utilities import (
 from ..frame import DEFAULT_FILLER_BYTE, DIAGNOSTIC_FRAME_DATA_BYTES_NUMBER, DiagnosticLinId
 from .abstract_container import MAX_FF_DL, MAX_SF_DL, MIN_FF_DL, MIN_SF_DL, AbstractLinPacketContainer
 from .lin_packet_type import LinPacketType
-from .nad import BROADCAST_NAD, FUNCTIONAL_NAD, GO_TO_SLEEP_NAD
+from .nad import BROADCAST_NAD
 
 
 class LinPacket(AbstractLinPacketContainer, AbstractPacket):
@@ -29,6 +28,9 @@ class LinPacket(AbstractLinPacketContainer, AbstractPacket):
 
     Objects of this class act as a storage for all relevant attributes of a
     :ref:`LIN packet <knowledge-base-lin-packet>`.
+    Later on, such object might be transmitted.
+    Once a packet is transmitted, its historic data would be stored in
+    :class:`~uds.lin.packet.lin_packet_record.LinPacketRecord`.
     """
 
     def __init__(self, *,
@@ -108,15 +110,9 @@ class LinPacket(AbstractLinPacketContainer, AbstractPacket):
         :raise ValueError: Provided NAD value is reserved for the Go-To-Sleep command.
         :raise InconsistencyError: Functional NAD was provided with other addressing type than functional.
         """
-        validate_raw_byte(nad)
-        if nad == GO_TO_SLEEP_NAD:
-            raise ValueError("Provided NAD value is reserved for the Go-To-Sleep command. "
-                             f"Actual value: {nad}.")
+        self.validate_nad(nad=nad, addressing_type=addressing_type)
         validated_addressing_type = AddressingType.validate_member(addressing_type)
         validated_lin_id = DiagnosticLinId.validate_member(lin_id)
-        if nad == FUNCTIONAL_NAD and validated_addressing_type != AddressingType.FUNCTIONAL:
-            raise InconsistencyError("Functional NAD must be used with functional addressing. "
-                                     f"Actual values: nad={nad}, addressing_type={validated_addressing_type}.")
         if nad == BROADCAST_NAD:
             warn(message="Broadcast NAD is used. The packet is addressed to all Slave nodes at once, "
                          "therefore their simultaneous responses might cause bus collisions.",
