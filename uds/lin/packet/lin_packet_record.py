@@ -66,13 +66,25 @@ class LinPacketRecord(AbstractLinPacketContainer, AbstractPacketRecord):
 
     @property
     def lin_id(self) -> DiagnosticLinId:
-        """LIN Identifier (without parity bits) of a LIN frame that carried this LIN packet."""
-        raise NotImplementedError
+        """
+        LIN Identifier (without parity bits) of a LIN frame that carried this LIN packet.
+
+        :raise NotImplementedError: There is missing implementation for the stored LIN frame object type.
+        """
+        raise NotImplementedError("LIN Identifier cannot be extracted from a LIN frame object, "
+                                  "because no LIN bus manager is supported yet. "
+                                  f"Actual frame type: {type(self.frame)}.")
 
     @property
     def raw_frame_data(self) -> bytes:
-        """Raw data bytes of a LIN frame that carried this LIN packet."""
-        raise NotImplementedError
+        """
+        Raw data bytes of a LIN frame that carried this LIN packet.
+
+        :raise NotImplementedError: There is missing implementation for the stored LIN frame object type.
+        """
+        raise NotImplementedError("Raw data bytes cannot be extracted from a LIN frame object, "
+                                  "because no LIN bus manager is supported yet. "
+                                  f"Actual frame type: {type(self.frame)}.")
 
     @property
     def addressing_type(self) -> AddressingType:
