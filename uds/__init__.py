@@ -21,6 +21,7 @@ __all__ = [
     "addressing",
     "can",
     "diagnostic_configuration",
+    "lin",
     "message",
     "packet",
     "segmentation",

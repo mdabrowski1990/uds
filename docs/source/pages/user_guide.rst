@@ -14,4 +14,5 @@ for getting started.
   user_guide/diagnostic_configuration.rst
   user_guide/logging.rst
   user_guide/can.rst
+  user_guide/lin.rst
   user_guide/custom.rst
