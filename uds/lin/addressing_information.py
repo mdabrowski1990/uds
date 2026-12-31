@@ -27,17 +27,17 @@ class LinAddressingInformation(AbstractAddressingInformation):
         It is the other way around for Slave nodes.
     """
 
-    class InputAIParams(TypedDict, total=True):
+    class LinInputAIParams(TypedDict, total=True):
         """:ref:`Addressing Information <knowledge-base-n-ai>` configuration parameters."""
 
         lin_id: DiagnosticLinId
         nad: int
 
     def __init__(self,
-                 rx_physical_params: InputAIParams,
-                 tx_physical_params: InputAIParams,
-                 rx_functional_params: InputAIParams,
-                 tx_functional_params: InputAIParams) -> None:
+                 rx_physical_params: LinInputAIParams,
+                 tx_physical_params: LinInputAIParams,
+                 rx_functional_params: LinInputAIParams,
+                 tx_functional_params: LinInputAIParams) -> None:
         """
         Configure Addresses of UDS Entity (either a server or a client) for UDS over LIN communication.
 
