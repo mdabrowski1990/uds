@@ -397,8 +397,22 @@ Following functionalities are provided by :class:`~uds.lin.segmenter.LinSegmente
       print(uds_message_1)
       print(uds_message_2)
 
-  .. warning:: :class:`~uds.lin.segmenter.LinSegmentationError` is raised if provided packets are not a complete
-    sequence that forms exactly one diagnostic message. All packets must have the same LIN Identifier, NAD and
-    addressing type.
+  .. warning:: Two kinds of errors are reported for incorrect packets:
+
+    - :exc:`ValueError` - provided value is not a valid LIN packets sequence (e.g. it is empty, contains objects that
+      are not LIN packets or mixes :class:`~uds.lin.packet.lin_packet.LinPacket` with
+      :class:`~uds.lin.packet.lin_packet_record.LinPacketRecord` objects)
+    - :class:`~uds.lin.segmenter.LinSegmentationError` - provided LIN packets do not form exactly one complete
+      diagnostic message (e.g. packets are missing, additional, in incorrect order or they differ in LIN Identifier
+      or NAD)
+
+    :class:`~uds.lin.segmenter.LinSegmentationError` inherits after :exc:`ValueError`, therefore it has to be caught
+    first if these cases are handled differently.
+
+  .. warning:: Functionally addressed messages carried by multiple LIN packets are incorrect, but they are still
+    desegmented. :class:`~uds.utilities.custom_warnings.ValueWarning` is reported in such case.
+
+  .. note:: Addressing type of a desegmented message is determined by the first packet. Addressing types of the
+    following packets are not checked.
 
   .. note:: Desegmentation can be performed for any LIN packets (not only those targeting this LIN Node).

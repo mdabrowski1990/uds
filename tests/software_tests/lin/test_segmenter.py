@@ -20,6 +20,7 @@ from uds.lin.segmenter import (
     LinSegmenter,
     SegmentationError,
     UdsMessage,
+    ValueWarning,
 )
 
 SCRIPT_LOCATION = "uds.lin.segmenter"
@@ -31,6 +32,8 @@ class TestLinSegmenter:
     def setup_method(self):
         self.mock_lin_segmenter = Mock(spec=LinSegmenter)
         # patching
+        self._patcher_warn = patch(f"{SCRIPT_LOCATION}.warn")
+        self.mock_warn = self._patcher_warn.start()
         self._patcher_abstract_segmenter_init = patch(f"{SCRIPT_LOCATION}.AbstractSegmenter.__init__")
         self.mock_abstract_segmenter_init = self._patcher_abstract_segmenter_init.start()
         self._patcher_uds_message = patch(f"{SCRIPT_LOCATION}.UdsMessage")
@@ -45,6 +48,7 @@ class TestLinSegmenter:
         self.mock_validate_raw_byte = self._patcher_validate_raw_byte.start()
 
     def teardown_method(self):
+        self._patcher_warn.stop()
         self._patcher_abstract_segmenter_init.stop()
         self._patcher_uds_message.stop()
         self._patcher_uds_message_record.stop()
@@ -251,14 +255,15 @@ class TestLinSegmenter:
         self.mock_is_initial_packet_type.assert_called_once_with(packets[0].packet_type)
 
     @pytest.mark.parametrize(
-        "lin_id, nad, addressing_type",
+        "lin_id, nad, addressing_type, expected_output",
         [
-            (0x3D, 0x85, AddressingType.PHYSICAL),
-            (0x3C, 0x86, AddressingType.PHYSICAL),
-            (0x3C, 0x85, AddressingType.FUNCTIONAL),
+            (0x3D, 0x85, AddressingType.PHYSICAL, False),
+            (0x3C, 0x86, AddressingType.PHYSICAL, False),
+            # addressing type is not compared
+            (0x3C, 0x85, AddressingType.FUNCTIONAL, True),
         ],
     )
-    def test_is_desegmented_message__false__different_addressing(self, lin_id, nad, addressing_type):
+    def test_is_desegmented_message__different_addressing(self, lin_id, nad, addressing_type, expected_output):
         packets = [
             Mock(
                 spec=LinPacket,
@@ -281,7 +286,7 @@ class TestLinSegmenter:
         ]
         self.mock_lin_segmenter.is_supported_packets_sequence_type.return_value = True
         self.mock_is_initial_packet_type.return_value = True
-        assert LinSegmenter.is_desegmented_message(self=self.mock_lin_segmenter, packets=packets) is False
+        assert LinSegmenter.is_desegmented_message(self=self.mock_lin_segmenter, packets=packets) is expected_output
         self.mock_lin_segmenter.is_supported_packets_sequence_type.assert_called_once_with(packets)
         self.mock_is_initial_packet_type.assert_called_once_with(packets[0].packet_type)
 
@@ -661,6 +666,39 @@ class TestLinSegmenter:
         )
         self.mock_lin_segmenter.is_desegmented_message.assert_called_once_with(packets)
         self.mock_uds_message.assert_called_once_with(payload=payload, addressing_type=packets[0].addressing_type)
+        self.mock_warn.assert_not_called()
+
+    @pytest.mark.parametrize(
+        "packets, warning_expected",
+        [
+            ([Mock(spec=LinPacketRecord, nad=0x7E, addressing_type=AddressingType.FUNCTIONAL)], False),
+            (
+                (
+                    Mock(spec=LinPacketRecord, nad=0x5C, addressing_type=AddressingType.PHYSICAL),
+                    Mock(spec=LinPacketRecord, nad=0x5C, addressing_type=AddressingType.PHYSICAL),
+                ),
+                False,
+            ),
+            (
+                (
+                    Mock(spec=LinPacketRecord, nad=0x91, addressing_type=AddressingType.FUNCTIONAL),
+                    Mock(spec=LinPacketRecord, nad=0x91, addressing_type=AddressingType.FUNCTIONAL),
+                ),
+                True,
+            ),
+        ],
+    )
+    def test_desegmentation__functional_multiple_packets_warning(self, packets, warning_expected):
+        self.mock_lin_segmenter.is_desegmented_message.return_value = True
+        assert (
+            LinSegmenter.desegmentation(self=self.mock_lin_segmenter, packets=packets)
+            == self.mock_uds_message_record.return_value
+        )
+        if warning_expected:
+            self.mock_warn.assert_called_once()
+            assert self.mock_warn.call_args.kwargs["category"] == ValueWarning
+        else:
+            self.mock_warn.assert_not_called()
 
     # segmentation
 
@@ -842,6 +880,46 @@ class TestLinSegmenterIntegration:
         assert segmenter.is_desegmented_message(changed_packets) is False
         with pytest.raises(LinSegmentationError):
             segmenter.desegmentation(changed_packets)
+
+    @pytest.mark.parametrize("nad", [FUNCTIONAL_NAD, 0xA7])
+    def test_desegmentation__functional_multiple_packets(self, nad):
+        packets_params = {
+            "addressing_type": AddressingType.FUNCTIONAL,
+            "lin_id": DiagnosticLinId.MASTER_REQUEST,
+            "nad": nad,
+        }
+        packets = [
+            LinPacket(packet_type=LinPacketType.FIRST_FRAME, payload=[0, 1, 2, 3, 4], data_length=7, **packets_params),
+            LinPacket(packet_type=LinPacketType.CONSECUTIVE_FRAME, payload=[5, 6], sequence_number=1, **packets_params),
+        ]
+        segmenter = self.get_segmenter()
+        assert segmenter.is_desegmented_message(packets) is True
+        with pytest.warns(ValueWarning):
+            uds_message = segmenter.desegmentation(packets)
+        assert uds_message == UdsMessage(payload=list(range(7)), addressing_type=AddressingType.FUNCTIONAL)
+
+    @pytest.mark.parametrize("nad", [BROADCAST_NAD, 0xB4])
+    def test_desegmentation__different_addressing_types(self, nad):
+        packets_params = {"lin_id": DiagnosticLinId.SLAVE_RESPONSE, "nad": nad}
+        packets = [
+            LinPacket(
+                packet_type=LinPacketType.FIRST_FRAME,
+                addressing_type=AddressingType.PHYSICAL,
+                payload=[0, 1, 2, 3, 4],
+                data_length=7,
+                **packets_params,
+            ),
+            LinPacket(
+                packet_type=LinPacketType.CONSECUTIVE_FRAME,
+                addressing_type=AddressingType.FUNCTIONAL,
+                payload=[5, 6],
+                sequence_number=1,
+                **packets_params,
+            ),
+        ]
+        assert self.get_segmenter().desegmentation(packets) == UdsMessage(
+            payload=list(range(7)), addressing_type=AddressingType.PHYSICAL
+        )
 
     def test_desegmentation__packets_of_different_nodes(self):
         uds_message = UdsMessage(payload=list(range(10)), addressing_type=AddressingType.PHYSICAL)

@@ -2,11 +2,13 @@
 
 __all__ = ["LinSegmentationError", "LinSegmenter"]
 
+from warnings import warn
+
 from uds.addressing import AbstractAddressingInformation, AddressingType
 from uds.message import UdsMessage, UdsMessageRecord
 from uds.packet import AbstractPacket, AbstractPacketRecord
 from uds.segmentation import AbstractSegmenter, SegmentationError
-from uds.utilities import validate_raw_byte
+from uds.utilities import ValueWarning, validate_raw_byte
 
 from .addressing_information import LinAddressingInformation
 from .frame import DEFAULT_FILLER_BYTE
@@ -136,6 +138,9 @@ class LinSegmenter(AbstractSegmenter):
         """
         Check whether provided packets are full sequence of packets that form exactly one diagnostic message.
 
+        .. note:: Addressing type is not compared between packets, because it cannot always be unambiguously determined
+            for received packets. The first packet determines addressing type of the whole message.
+
         :param packets: Packets sequence to check.
 
         :raise ValueError: Provided value is not LIN packets sequence.
@@ -143,13 +148,13 @@ class LinSegmenter(AbstractSegmenter):
 
         :return: True if the packets form exactly one diagnostic message.
             False if there are missing, additional or inconsistent (e.g. two packets that initiate a message,
-            packets with different addressing) packets.
+            packets with different LIN ID or NAD) packets.
         """
         if not self.is_supported_packets_sequence_type(packets):
             raise ValueError("Provided packets are not consistent LIN Packets sequence.")
         if not LinPacketType.is_initial_packet_type(packets[0].packet_type):
             return False
-        if len({(packet.lin_id, packet.nad, packet.addressing_type) for packet in packets}) != 1:
+        if len({(packet.lin_id, packet.nad) for packet in packets}) != 1:
             return False
         if packets[0].packet_type == LinPacketType.SINGLE_FRAME:
             return len(packets) == 1
@@ -173,8 +178,12 @@ class LinSegmenter(AbstractSegmenter):
         """
         Perform desegmentation of LIN packets.
 
+        .. warning:: Functionally addressed messages must be carried by a Single Frame.
+            If they are carried by multiple packets, they are still desegmented, but a warning is reported.
+
         :param packets: LIN packets to desegment into UDS message.
 
+        :raise ValueError: Provided value is not LIN packets sequence.
         :raise LinSegmentationError: Provided packets are not a complete packets sequence that form
             a diagnostic message.
         :raise NotImplementedError: There is missing implementation for the provided LIN Packets type.
@@ -183,6 +192,10 @@ class LinSegmenter(AbstractSegmenter):
         """
         if not self.is_desegmented_message(packets):
             raise LinSegmentationError("Provided packets are not a complete packets sequence.")
+        if packets[0].addressing_type == AddressingType.FUNCTIONAL and len(packets) > 1:
+            warn(message="Functionally addressed message was carried by multiple LIN packets. "
+                         "Only Single Frame is allowed for functional addressing.",
+                 category=ValueWarning)
         if isinstance(packets[0], LinPacketRecord):
             return UdsMessageRecord(packets)  # type: ignore
         if isinstance(packets[0], LinPacket):

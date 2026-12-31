@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, Mock, call, patch
 
 import pytest
 
-from uds.can import CanFlowStatus
+from uds.can import CanAddressingFormat, CanFlowStatus
 from uds.can.addressing import CanAddressingInformation
 from uds.can.segmenter import (
     DEFAULT_FILLER_BYTE,
@@ -16,6 +16,7 @@ from uds.can.segmenter import (
     CanSegmentationError,
     CanSegmenter,
     UdsMessage,
+    ValueWarning,
 )
 
 SCRIPT_LOCATION = "uds.can.segmenter"
@@ -914,6 +915,38 @@ class TestCanSegmenter:
             CanSegmenter.desegmentation(self=self.mock_can_segmenter, packets=packets)
         self.mock_can_segmenter.is_desegmented_message.assert_called_once_with(packets)
 
+    @pytest.mark.parametrize(
+        "packets, warning_expected",
+        [
+            ([Mock(spec=CanPacketRecord, addressing_type=AddressingType.FUNCTIONAL)], False),
+            (
+                (
+                    Mock(spec=CanPacketRecord, addressing_type=AddressingType.PHYSICAL),
+                    Mock(spec=CanPacketRecord, addressing_type=AddressingType.PHYSICAL),
+                ),
+                False,
+            ),
+            (
+                (
+                    Mock(spec=CanPacketRecord, addressing_type=AddressingType.FUNCTIONAL),
+                    Mock(spec=CanPacketRecord, addressing_type=AddressingType.FUNCTIONAL),
+                ),
+                True,
+            ),
+        ],
+    )
+    def test_desegmentation__functional_multiple_packets_warning(self, packets, warning_expected):
+        self.mock_can_segmenter.is_desegmented_message.return_value = True
+        assert (
+            CanSegmenter.desegmentation(self=self.mock_can_segmenter, packets=packets)
+            == self.mock_uds_message_record.return_value
+        )
+        if warning_expected:
+            self.mock_warn.assert_called_once()
+            assert self.mock_warn.call_args.kwargs["category"] == ValueWarning
+        else:
+            self.mock_warn.assert_not_called()
+
     # segmentation
 
     @pytest.mark.parametrize("message", [Mock(), "not a message"])
@@ -996,3 +1029,23 @@ class TestCanSegmenterIntegration:
     def test_segmentation_desegmentation(self, example_can_segmenter, uds_message):
         segmented_packets = example_can_segmenter.segmentation(uds_message)
         assert example_can_segmenter.desegmentation(segmented_packets) == uds_message
+
+    # desegmentation
+
+    def test_desegmentation__functional_multiple_packets(self, example_can_segmenter):
+        packets_params = {
+            "addressing_format": CanAddressingFormat.NORMAL_ADDRESSING,
+            "addressing_type": AddressingType.FUNCTIONAL,
+            "can_id": 0x7DF,
+            "dlc": 8,
+        }
+        packets = [
+            CanPacket(packet_type=CanPacketType.FIRST_FRAME, payload=list(range(6)), data_length=9, **packets_params),
+            CanPacket(
+                packet_type=CanPacketType.CONSECUTIVE_FRAME, payload=[6, 7, 8], sequence_number=1, **packets_params
+            ),
+        ]
+        assert example_can_segmenter.is_desegmented_message(packets) is True
+        with pytest.warns(ValueWarning):
+            uds_message = example_can_segmenter.desegmentation(packets)
+        assert uds_message == UdsMessage(payload=list(range(9)), addressing_type=AddressingType.FUNCTIONAL)
