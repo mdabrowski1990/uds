@@ -1,6 +1,8 @@
 """Packets implementation for :ref:`Diagnostics over LIN (ISO 17987) <knowledge-base-lin-packet>`."""
 
 from .abstract_container import (
+    CF_PAYLOAD_SIZE,
+    FF_PAYLOAD_SIZE,
     MAX_FF_DL,
     MAX_SF_DL,
     MIN_FF_DL,

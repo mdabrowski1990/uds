@@ -1,6 +1,6 @@
 """Abstract definition of a container for a LIN packet."""
 
-__all__ = ["MIN_SF_DL", "MAX_SF_DL", "MIN_FF_DL", "MAX_FF_DL",
+__all__ = ["MIN_SF_DL", "MAX_SF_DL", "MIN_FF_DL", "MAX_FF_DL", "FF_PAYLOAD_SIZE", "CF_PAYLOAD_SIZE",
            "AbstractLinPacketContainer", "LinPacketsContainersSequenceAlias"]
 
 from abc import ABC, abstractmethod
@@ -10,7 +10,7 @@ from uds.addressing import AddressingType
 from uds.packet.abstract_packet import AbstractPacketContainer
 from uds.utilities import InconsistencyError, validate_raw_byte
 
-from ..frame import DiagnosticLinId
+from ..frame import DIAGNOSTIC_FRAME_DATA_BYTES_NUMBER, DiagnosticLinId
 from .lin_packet_type import LinPacketType
 from .nad import FUNCTIONAL_NAD, GO_TO_SLEEP_NAD, MAX_PHYSICAL_NAD, MIN_PHYSICAL_NAD
 
@@ -22,6 +22,10 @@ MIN_FF_DL: int = 7
 """Minimum value of :ref:`First Frame Data Length (FF_DL) <knowledge-base-lin-first-frame-data-length>`."""
 MAX_FF_DL: int = 0xFFF
 """Maximum value of :ref:`First Frame Data Length (FF_DL) <knowledge-base-lin-first-frame-data-length>`."""
+FF_PAYLOAD_SIZE: int = DIAGNOSTIC_FRAME_DATA_BYTES_NUMBER - 3
+"""Number of payload bytes carried by a First Frame (the other bytes carry NAD, N_PCI and FF_DL)."""
+CF_PAYLOAD_SIZE: int = DIAGNOSTIC_FRAME_DATA_BYTES_NUMBER - 2
+"""Maximum number of payload bytes carried by a Consecutive Frame (the other bytes carry NAD, N_PCI and SN)."""
 
 
 class AbstractLinPacketContainer(AbstractPacketContainer, ABC):

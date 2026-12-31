@@ -807,6 +807,9 @@ Following functionalities are provided by :class:`~uds.segmentation.can_segmente
         :ref:`a diagnostic message <implementation-diagnostic-message>` can be unambiguously decoded out of provided
         :ref:`CAN packets <knowledge-base-can-packet>`.
 
+    .. warning:: Functionally addressed messages carried by multiple CAN packets are incorrect, but they are still
+      desegmented. :class:`~uds.utilities.custom_warnings.ValueWarning` is reported in such case.
+
     .. note:: Desegmentation can be performed for any CAN packets (not only those targeting this CAN Node)
       using any valid :ref:`CAN Addressing Format <knowledge-base-can-addressing>`.
 

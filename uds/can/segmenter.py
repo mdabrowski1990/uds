@@ -324,6 +324,9 @@ class CanSegmenter(AbstractSegmenter):
         """
         Perform desegmentation of CAN packets.
 
+        .. warning:: Functionally addressed messages must be carried by a Single Frame.
+            If they are carried by multiple packets, they are still desegmented, but a warning is reported.
+
         :param packets: CAN packets to desegment into UDS message.
 
         :raise CanSegmentationError: Provided packets are not a complete packets sequence that form
@@ -334,6 +337,10 @@ class CanSegmenter(AbstractSegmenter):
         """
         if not self.is_desegmented_message(packets):
             raise CanSegmentationError("Provided packets are not a complete packets sequence.")
+        if packets[0].addressing_type == AddressingType.FUNCTIONAL and len(packets) > 1:
+            warn(message="Functionally addressed message was carried by multiple CAN packets. "
+                         "Only Single Frame is allowed for functional addressing.",
+                 category=ValueWarning)
         if isinstance(packets[0], CanPacketRecord):
             return UdsMessageRecord(packets)  # type: ignore
         if isinstance(packets[0], CanPacket):

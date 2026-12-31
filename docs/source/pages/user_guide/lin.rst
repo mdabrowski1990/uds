@@ -8,12 +8,58 @@ This part of the documentation explains the implementation of the
 DoLIN implementation is located in the :mod:`uds.lin` sub-package and divided into smaller modules
 each handling one of the following features:
 
+- `Addressing`_
 - `Frame`_
 - `Packet`_
+- `Segmentation`_
 
 .. warning:: DoLIN implementation is under development.
-  Segmentation and transport (sending and receiving) of :ref:`LIN Packets <knowledge-base-lin-packet>`
-  are not supported yet.
+  Transport (sending and receiving) of :ref:`LIN Packets <knowledge-base-lin-packet>` is not supported yet.
+
+
+Addressing
+----------
+:ref:`Addressing <knowledge-base-addressing>` implementation for LIN is located in
+:mod:`uds.lin.addressing_information` module.
+
+
+LinAddressingInformation
+````````````````````````
+:class:`~uds.lin.addressing_information.LinAddressingInformation` class is a storage for Addressing Information of
+a LIN node (either Master or Slave).
+
+*From the user perspective, objects creation and passing them correctly are the only interactions.*
+*This is why we only explain how to properly initialize objects of this class.*
+
+Each address consists of exactly two parameters:
+
+- "lin_id" - identifier of a :ref:`LIN Frame <knowledge-base-lin-frame>` that carries packets, see `DiagnosticLinId`_
+- "nad" - :ref:`Node Address <knowledge-base-lin-nad>`, see `Node Address`_ for values allowed for each addressing type
+
+The following rules are checked upon an object creation:
+
+- the same "lin_id" must be used for physical and functional communication in the same direction
+- "lin_id" used for transmitting (Tx) must be different than "lin_id" used for receiving (Rx)
+- different "nad" values must be used for physical and functional communication in the same direction
+
+.. note:: Master node transmits packets in :ref:`Master Request (0x3C) frames <knowledge-base-lin-frame>` and receives
+  them in Slave Response (0x3D) frames. It is the other way around for Slave nodes.
+
+**Example code:**
+
+  .. code-block::  python
+
+    import uds
+
+    # create storage for LIN Addressing Information of a Master node that communicates with a Slave node (NAD=0x12)
+    master_ai = uds.lin.LinAddressingInformation(
+        rx_physical_params={"lin_id": uds.lin.DiagnosticLinId.SLAVE_RESPONSE, "nad": 0x12},
+        tx_physical_params={"lin_id": uds.lin.DiagnosticLinId.MASTER_REQUEST, "nad": 0x12},
+        rx_functional_params={"lin_id": uds.lin.DiagnosticLinId.SLAVE_RESPONSE, "nad": 0x7E},
+        tx_functional_params={"lin_id": uds.lin.DiagnosticLinId.MASTER_REQUEST, "nad": 0x7E})
+
+    # get Addressing Information of the Slave node
+    slave_ai = master_ai.get_other_end()
 
 
 Frame
@@ -232,3 +278,141 @@ Methods:
 
 .. warning:: All :class:`~uds.lin.packet.lin_packet_record.LinPacketRecord` **attributes are read-only**
   (they are set only once upon an object creation) as they store historic data and history cannot be changed.
+
+
+Segmentation
+------------
+:ref:`Segmentation on LIN bus <knowledge-base-lin-segmentation>` is fully implemented by `LinSegmenter`_.
+
+
+LinSegmenter
+````````````
+:class:`~uds.lin.segmenter.LinSegmenter` handles segmentation process specific for LIN bus.
+
+Following functionalities are provided by :class:`~uds.lin.segmenter.LinSegmenter`:
+
+- Configuration of the segmenter:
+
+  As a user, you are able to configure :class:`~uds.lin.segmenter.LinSegmenter` parameters which determines
+  the addressing (see `LinAddressingInformation`_) and the value of filler bytes in
+  :ref:`LIN packets <knowledge-base-lin-packet>`.
+
+  **Example code:**
+
+    .. code-block::  python
+
+      import uds
+
+      # let's assume that LIN Addressing Information object is already created
+      lin_node_addressing_information: uds.lin.LinAddressingInformation
+
+      # configure example LIN Segmenter for this LIN Node
+      lin_segmenter = uds.lin.LinSegmenter(addressing_information=lin_node_addressing_information,
+                                           filler_byte=0xFF)
+
+      # change LIN Segmenter configuration
+      lin_segmenter.filler_byte = 0xAA
+
+- Diagnostic message segmentation:
+
+  As a user, you are able to :ref:`segment diagnostic messages <knowledge-base-message-segmentation>`
+  into :ref:`LIN packets <knowledge-base-lin-packet>`.
+
+  **Example code:**
+
+    .. code-block::  python
+
+      import uds
+
+      # let's assume that we have `lin_segmenter` already configured
+      lin_segmenter: uds.lin.LinSegmenter
+
+      # define diagnostic message to segment
+      uds_message_1 = uds.message.UdsMessage(payload=[0x3E, 0x00],
+                                             addressing_type=uds.addressing.AddressingType.FUNCTIONAL)
+      uds_message_2 = uds.message.UdsMessage(payload=[0x62, 0x10, 0x00] + [0x20]*100,
+                                             addressing_type=uds.addressing.AddressingType.PHYSICAL)
+
+      # use segmenter to segment defined UDS Messages
+      lin_packets_1 = lin_segmenter.segmentation(uds_message_1)  # output: Single Frame
+      lin_packets_2 = lin_segmenter.segmentation(uds_message_2)  # output: First Frame with Consecutive Frame(s)
+
+  .. note:: Functionally addressed diagnostic messages must fit into
+    a :ref:`Single Frame <knowledge-base-lin-single-frame>` (up to 6 payload bytes).
+    Physically addressed diagnostic messages might contain up to 4095 payload bytes.
+    :class:`~uds.lin.segmenter.LinSegmentationError` is raised if a message is too long.
+
+  .. note:: Messages sent with the :ref:`broadcast NAD <knowledge-base-lin-broadcast-address>` are segmented according
+    to their addressing type.
+
+- LIN packets desegmentation:
+
+  As a user, you are able to :ref:`desegment LIN packets <knowledge-base-packets-desegmentation>`
+  into :ref:`diagnostic messages <implementation-diagnostic-message>`.
+
+  **Example code:**
+
+    .. code-block::  python
+
+      import uds
+
+      # let's assume that we have `lin_segmenter` already configured
+      lin_segmenter: uds.lin.LinSegmenter
+
+      # define LIN packets to desegment
+      lin_packets_1 = [
+          uds.lin.LinPacket(packet_type=uds.lin.LinPacketType.SINGLE_FRAME,
+                            addressing_type=uds.addressing.AddressingType.FUNCTIONAL,
+                            lin_id=uds.lin.DiagnosticLinId.MASTER_REQUEST,
+                            nad=0x7E,
+                            payload=[0x3E, 0x80])
+      ]
+      lin_packets_2 = [
+          uds.lin.LinPacket(packet_type=uds.lin.LinPacketType.FIRST_FRAME,
+                            addressing_type=uds.addressing.AddressingType.PHYSICAL,
+                            lin_id=uds.lin.DiagnosticLinId.SLAVE_RESPONSE,
+                            nad=0x12,
+                            data_length=13,
+                            payload=[0x62, 0x10, 0x00] + 2*[0x20]),
+          uds.lin.LinPacket(packet_type=uds.lin.LinPacketType.CONSECUTIVE_FRAME,
+                            addressing_type=uds.addressing.AddressingType.PHYSICAL,
+                            lin_id=uds.lin.DiagnosticLinId.SLAVE_RESPONSE,
+                            nad=0x12,
+                            sequence_number=1,
+                            payload=6*[0x20]),
+          uds.lin.LinPacket(packet_type=uds.lin.LinPacketType.CONSECUTIVE_FRAME,
+                            addressing_type=uds.addressing.AddressingType.PHYSICAL,
+                            lin_id=uds.lin.DiagnosticLinId.SLAVE_RESPONSE,
+                            nad=0x12,
+                            sequence_number=2,
+                            payload=2*[0x20],
+                            filler_byte=0x99)
+      ]
+
+      # use LIN Segmenter to desegment defined LIN packets
+      uds_message_1 = lin_segmenter.desegmentation(lin_packets_1)
+      uds_message_2 = lin_segmenter.desegmentation(lin_packets_2)
+
+      # show content of desegmented messages
+      print(uds_message_1)
+      print(uds_message_2)
+
+  .. warning:: Two kinds of errors are reported for incorrect packets:
+
+    - :exc:`ValueError` - provided value is not a valid LIN packets sequence (e.g. it is empty, contains objects that
+      are not LIN packets or mixes :class:`~uds.lin.packet.lin_packet.LinPacket` with
+      :class:`~uds.lin.packet.lin_packet_record.LinPacketRecord` objects)
+    - :class:`~uds.lin.segmenter.LinSegmentationError` - provided LIN packets do not form exactly one complete
+      diagnostic message (e.g. packets are missing, additional, in incorrect order or they differ in LIN Identifier
+      or NAD)
+
+    :class:`~uds.lin.segmenter.LinSegmentationError` inherits after :exc:`ValueError`, therefore it has to be caught
+    first if these cases are handled differently.
+
+  .. warning:: Functionally addressed messages carried by multiple LIN packets are incorrect, but they are still
+    desegmented. :class:`~uds.utilities.custom_warnings.ValueWarning` is reported in such case.
+
+  .. note:: Addressing type of a desegmented message is determined by the first packet. Addressing types of the
+    following packets are not checked.
+
+  .. note:: Desegmentation can be performed for any LIN packets (not only those targeting this LIN Node).
