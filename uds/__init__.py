@@ -37,7 +37,7 @@ __all__ = [
     "__license__",
 ]
 
-__version__ = "5.0.0"
+__version__ = "5.1.0"
 __author__ = "Maciej Dąbrowski"
 __maintainer__ = "Maciej Dąbrowski"
 __credits__ = [
